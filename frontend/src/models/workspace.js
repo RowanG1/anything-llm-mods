@@ -74,6 +74,14 @@ const Workspace = {
       .catch(() => []);
     return history;
   },
+  usageSummary: async function (slug) {
+    return await fetch(`${API_BASE}/workspace/${slug}/usage`, {
+      method: "GET",
+      headers: baseHeaders(),
+    })
+      .then((res) => res.json())
+      .catch(() => ({ scope: "workspace", usage: null }));
+  },
   updateChatFeedback: async function (chatId, slug, feedback) {
     const result = await fetch(
       `${API_BASE}/workspace/${slug}/chat-feedback/${chatId}`,

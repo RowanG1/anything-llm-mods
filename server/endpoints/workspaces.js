@@ -25,6 +25,7 @@ const {
 } = require("../models/workspacesSuggestedMessages");
 const { validWorkspaceSlug } = require("../utils/middleware/validWorkspace");
 const { convertToChatHistory } = require("../utils/helpers/chat/responses");
+const { summarizeChatsUsage } = require("../utils/helpers/chat/usage");
 const { CollectorApi } = require("../utils/collectorApi");
 const {
   determineWorkspacePfpFilepath,
@@ -409,6 +410,47 @@ function workspaceEndpoints(app) {
           ? await WorkspaceChats.forWorkspaceByUser(workspace.id, user.id)
           : await WorkspaceChats.forWorkspace(workspace.id);
         response.status(200).json({ history: convertToChatHistory(history) });
+      } catch (e) {
+        console.error(e.message, e);
+        response.sendStatus(500).end();
+      }
+    }
+  );
+
+  app.get(
+    "/workspace/:slug/usage",
+    [validatedRequest, flexUserRoleValid([ROLES.all])],
+    async (request, response) => {
+      try {
+        const { slug } = request.params;
+        const user = await userFromSession(request, response);
+        const workspace = multiUserMode(response)
+          ? await Workspace.getWithUser(user, { slug })
+          : await Workspace.get({ slug });
+
+        if (!workspace) {
+          response.sendStatus(400).end();
+          return;
+        }
+
+        const chats = await WorkspaceChats.where(
+          {
+            workspaceId: workspace.id,
+            include: true,
+            api_session_id: null,
+            ...(multiUserMode(response) ? { user_id: user?.id ?? null } : {}),
+          },
+          null,
+          { id: "asc" }
+        );
+
+        response.status(200).json({
+          scope: "workspace",
+          usage: summarizeChatsUsage(chats, {
+            provider: workspace?.chatProvider || process.env.LLM_PROVIDER,
+            model: workspace?.chatModel || getModelTag(),
+          }),
+        });
       } catch (e) {
         console.error(e.message, e);
         response.sendStatus(500).end();

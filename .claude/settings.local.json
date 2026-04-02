@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep:*)",
+      "Bash(ls /Users/rowangontier/Documents/Github/anything-llm/server/storage/*.db)",
+      "Bash(sqlite3:*)",
+      "Bash(npx prisma:*)"
+    ]
+  }
+}

@@ -44,17 +44,36 @@ function getAutoShowMetrics() {
 }
 
 /**
+ * Format a cost value as a short currency string (e.g. "$0.0012" or "<$0.01")
+ * @param {number} value
+ * @param {string} currency
+ * @returns {string}
+ */
+function formatCost(value, currency = "USD") {
+  if (!Number.isFinite(value) || value === 0) return null;
+  const symbol = currency === "AUD" ? "A$" : "$";
+  const abs = Math.abs(value);
+  const digits = abs >= 1 ? 2 : abs >= 0.01 ? 4 : abs >= 0.001 ? 5 : 6;
+  return `${symbol}${value.toFixed(digits)}`;
+}
+
+/**
  * Build the metrics string for a given metrics object
  * - Model name
  * - Duration and output TPS
+ * - Cost (if available)
  * - Timestamp
- * @param {metrics: {duration:number, outputTps: number, model?: string, timestamp?: number}} metrics
+ * @param {metrics: {duration:number, outputTps: number, model?: string, timestamp?: number, cost_usd?: number, cost_aud?: number}} metrics
  * @returns {string}
  */
 function buildMetricsString(metrics = {}) {
+  const cost =
+    metrics?.cost_usd != null ? formatCost(metrics.cost_usd, "USD") : null;
+
   return [
     metrics?.model ? metrics.model : "",
     `${formatDuration(metrics.duration)} (${formatTps(metrics.outputTps)} tok/s)`,
+    cost,
     metrics?.timestamp
       ? formatDateTimeAsMoment(metrics.timestamp, "MMM D, h:mm A")
       : "",

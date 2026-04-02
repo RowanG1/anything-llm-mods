@@ -296,9 +296,12 @@ async function streamChatWithWorkspace(
       close: true,
       error: false,
       chatId: chat.id,
-      metrics,
+      metrics: {
+        ...metrics,
+        ...(chat.cost_usd != null ? { cost_usd: chat.cost_usd, cost_aud: chat.cost_aud } : {}),
+      },
     });
-    return;
+    return chat;
   }
 
   writeResponseChunk(response, {
@@ -308,7 +311,7 @@ async function streamChatWithWorkspace(
     error: false,
     metrics,
   });
-  return;
+  return null;
 }
 
 module.exports = {

@@ -1,0 +1,83 @@
+digraph AnythingLLMArchitecture {
+  graph [
+    rankdir=LR,
+    fontsize=12,
+    labelloc="t",
+    label="AnythingLLM High-Level Runtime Architecture"
+  ];
+
+  node [shape=box, style="rounded,filled", fillcolor="#F7F7F7", color="#444444", fontname="Helvetica"];
+  edge [color="#555555", fontname="Helvetica"];
+
+  subgraph cluster_client {
+    label="Client Side";
+    color="#C8D6E5";
+    style="rounded";
+
+    browser [label="User Browser\n- React UI\n- localStorage auth token\n- workspace/chat UI", fillcolor="#EAF3FF"];
+  }
+
+  subgraph cluster_server {
+    label="AnythingLLM Main Server";
+    color="#B8E0C2";
+    style="rounded";
+
+    api [label="Node/Express Server (:3001)\n- /api routes\n- auth/session validation\n- workspace/chat logic\n- retrieval orchestration", fillcolor="#EFFFF2"];
+    auth [label="Auth + Authorization\n- user identity\n- role checks\n- workspace access checks", fillcolor="#F4FFF6"];
+    chat [label="Chat Pipeline\n- load workspace settings\n- fetch relevant chunks\n- build prompt\n- call LLM provider\n- persist chat", fillcolor="#F4FFF6"];
+    ingest [label="Document Ingestion Orchestrator\n- accept uploads/links/raw text\n- call collector\n- chunk/embed/store", fillcolor="#F4FFF6"];
+  }
+
+  subgraph cluster_collector {
+    label="Collector Service";
+    color="#F7D794";
+    style="rounded";
+
+    collector [label="Collector (:8888)\n- parse PDF/DOCX/TXT\n- scrape links\n- OCR/transcription\n- return extracted text/chunks", fillcolor="#FFF6E8"];
+  }
+
+  subgraph cluster_storage {
+    label="Persistence";
+    color="#D6C5F0";
+    style="rounded";
+
+    db [label="App Database\nSQLite by default\nor PostgreSQL\n- users\n- workspaces\n- chats\n- invites\n- settings", fillcolor="#F8F1FF"];
+    docs [label="Document Storage\nserver/storage/documents\n- uploaded source docs\n- parsed document JSON", fillcolor="#F8F1FF"];
+    cache [label="Vector Cache\nserver/storage/vector-cache\n- cached embeddings/chunks", fillcolor="#F8F1FF"];
+    vectordb [label="Vector DB\nLanceDB by default\nor Pinecone/PGVector/etc.\n- embeddings by workspace", fillcolor="#F8F1FF"];
+  }
+
+  subgraph cluster_external {
+    label="Model / External Services";
+    color="#F5B7B1";
+    style="rounded";
+
+    llm [label="LLM Provider\n- OpenAI / Anthropic / Gemini\n- or local Ollama / LM Studio", fillcolor="#FFF1F0"];
+    embedder [label="Embedding Provider\n- native/local\n- OpenAI / Ollama / others", fillcolor="#FFF1F0"];
+  }
+
+  browser -> api [label="HTTPS requests\nlogin, upload, settings, chat"];
+
+  api -> auth [label="validate token\ncheck workspace permissions"];
+  api -> ingest [label="upload doc / add link"];
+  api -> chat [label="ask question"];
+
+  ingest -> collector [label="signed internal HTTP call"];
+  collector -> ingest [label="extracted text / parsed docs"];
+
+  ingest -> docs [label="store source + parsed docs"];
+  ingest -> embedder [label="embed chunks"];
+  embedder -> cache [label="optional cached vectors"];
+  embedder -> vectordb [label="write embeddings"];
+  ingest -> db [label="workspace document metadata"];
+
+  chat -> db [label="load user/workspace/chat state"];
+  chat -> vectordb [label="similarity search\nretrieve relevant chunks"];
+  chat -> llm [label="prompt + retrieved context"];
+  llm -> chat [label="answer / stream response"];
+  chat -> db [label="store chat history"];
+
+  api -> db [label="CRUD for users,\nworkspaces, invites, settings"];
+
+  browser -> browser [label="localStorage:\nauth token, user info,\nUI preferences", color="#7F8C8D"];
+}

@@ -87,6 +87,17 @@ const WorkspaceThread = {
       .catch(() => []);
     return history;
   },
+  usageSummary: async function (workspaceSlug, threadSlug) {
+    return await fetch(
+      `${API_BASE}/workspace/${workspaceSlug}/thread/${threadSlug}/usage`,
+      {
+        method: "GET",
+        headers: baseHeaders(),
+      }
+    )
+      .then((res) => res.json())
+      .catch(() => ({ scope: "thread", usage: null }));
+  },
   streamChat: async function (
     { workspaceSlug, threadSlug },
     message,

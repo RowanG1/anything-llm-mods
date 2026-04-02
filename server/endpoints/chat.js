@@ -60,7 +60,7 @@ function chatEndpoints(app) {
           return;
         }
 
-        await streamChatWithWorkspace(
+        const savedChat = await streamChatWithWorkspace(
           response,
           workspace,
           message,
@@ -84,6 +84,7 @@ function chatEndpoints(app) {
           {
             workspaceName: workspace?.name,
             chatModel: workspace?.chatModel || "System Default",
+            ...(savedChat?.cost_usd != null ? { costUsd: savedChat.cost_usd, costAud: savedChat.cost_aud } : {}),
           },
           user?.id
         );
@@ -147,7 +148,7 @@ function chatEndpoints(app) {
           return;
         }
 
-        await streamChatWithWorkspace(
+        const savedChat = await streamChatWithWorkspace(
           response,
           workspace,
           message,
@@ -190,6 +191,7 @@ function chatEndpoints(app) {
             workspaceName: workspace.name,
             thread: thread.name,
             chatModel: workspace?.chatModel || "System Default",
+            ...(savedChat?.cost_usd != null ? { costUsd: savedChat.cost_usd, costAud: savedChat.cost_aud } : {}),
           },
           user?.id
         );

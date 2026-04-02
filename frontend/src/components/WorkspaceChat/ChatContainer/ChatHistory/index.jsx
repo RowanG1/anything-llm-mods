@@ -24,6 +24,7 @@ import useTextSize from "@/hooks/useTextSize";
 import useChatHistoryScrollHandle from "@/hooks/useChatHistoryScrollHandle";
 import { ThoughtExpansionProvider } from "./ThoughtContainer";
 import { MessageActionsProvider } from "./MessageActionsContext";
+import UsageIndicator from "../UsageIndicator";
 
 export default forwardRef(function (
   {
@@ -219,6 +220,10 @@ export default forwardRef(function (
           onScroll={handleScroll}
         >
           <div className="w-full max-w-[750px]">
+            <UsageIndicator
+              workspace={workspace}
+              refreshKey={history[history.length - 1]?.chatId || history.length}
+            />
             {compiledHistory.map((item, index) =>
               Array.isArray(item) ? renderStatusResponse(item, index) : item
             )}

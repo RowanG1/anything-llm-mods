@@ -156,7 +156,10 @@ function convertToChatHistory(history = []) {
         chatId: id,
         sentAt: moment(createdAt).unix(),
         feedbackScore,
-        metrics: data?.metrics || {},
+        metrics: {
+          ...(data?.metrics || {}),
+          ...(record.cost_usd != null ? { cost_usd: record.cost_usd, cost_aud: record.cost_aud } : {}),
+        },
         ...(data?.outputs?.length > 0 ? { outputs: data.outputs } : {}),
       },
     ]);

@@ -187,6 +187,8 @@ model workspace_chats {
   createdAt      DateTime @default(now())
   lastUpdatedAt  DateTime @default(now())
   feedbackScore  Boolean?
+  cost_usd       Float?   // Estimated cost in USD at time of message, null if model/provider not priced
+  cost_aud       Float?   // Estimated cost in AUD at time of message, null if model/provider not priced
   users          users?   @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
 }
 
