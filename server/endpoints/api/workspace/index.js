@@ -697,6 +697,9 @@ function apiWorkspaceEndpoints(app) {
           attachments,
           reset,
         });
+        const savedChat = result.chatId
+          ? await WorkspaceChats.get({ id: result.chatId })
+          : null;
 
         await Telemetry.sendTelemetry("sent_chat", {
           LLMSelection:
@@ -708,6 +711,7 @@ function apiWorkspaceEndpoints(app) {
         await EventLogs.logEvent("api_sent_chat", {
           workspaceName: workspace?.name,
           chatModel: workspace?.chatModel || "System Default",
+          ...(savedChat?.cost_usd != null ? { costUsd: savedChat.cost_usd, costAud: savedChat.cost_aud } : {}),
         });
         return response.status(200).json({ ...result });
       } catch (e) {

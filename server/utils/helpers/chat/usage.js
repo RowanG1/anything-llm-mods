@@ -51,9 +51,28 @@ function normalizeProvider(provider = "") {
   if (!value) return null;
 
   if (value.includes("openai") || value === "openai") return "openai";
+  if (value === "azure") return "openai";
   if (value.includes("anthropic") || value === "anthropic") return "anthropic";
 
   return value;
+}
+
+function normalizeModel(model = "") {
+  const value = String(model).trim();
+  if (!value) return null;
+
+  const withoutProviderPrefix = value.split("/").pop()?.trim() || value;
+  return withoutProviderPrefix;
+}
+
+function inferProviderFromModel(model = "") {
+  const normalizedModel = normalizeModel(model);
+  if (!normalizedModel) return null;
+
+  if (/^(gpt-|o[1345]|chatgpt-)/i.test(normalizedModel)) return "openai";
+  if (/^claude-/i.test(normalizedModel)) return "anthropic";
+
+  return null;
 }
 
 function getPriceTable(provider = "") {
@@ -68,18 +87,53 @@ function getPriceTable(provider = "") {
 }
 
 function getModelPricing({ provider = "", model = "" } = {}) {
-  const normalizedModel = String(model).trim();
+  const normalizedModel = normalizeModel(model);
   if (!normalizedModel) return null;
 
-  const pricing = getPriceTable(provider).find(({ match }) =>
-    match.test(normalizedModel)
-  );
-  if (!pricing) return null;
+  const providerCandidates = [
+    normalizeProvider(provider),
+    inferProviderFromModel(normalizedModel),
+  ].filter(Boolean);
+
+  for (const candidate of providerCandidates) {
+    const pricing = getPriceTable(candidate).find(({ match }) =>
+      match.test(normalizedModel)
+    );
+    if (!pricing) continue;
+
+    return {
+      ...pricing,
+      provider: candidate,
+      model: normalizedModel,
+    };
+  }
+
+  return null;
+}
+
+function estimateChatCost({
+  promptTokens = 0,
+  completionTokens = 0,
+  provider = "",
+  model = "",
+} = {}) {
+  const prompt = Number(promptTokens);
+  const completion = Number(completionTokens);
+  if (!Number.isFinite(prompt) || !Number.isFinite(completion)) {
+    return { pricing: null, costUsd: null, costAud: null };
+  }
+
+  const pricing = getModelPricing({ provider, model });
+  if (!pricing) return { pricing: null, costUsd: null, costAud: null };
+
+  const costUsd =
+    (prompt / 1_000_000) * pricing.input +
+    (completion / 1_000_000) * pricing.output;
 
   return {
-    ...pricing,
-    provider: normalizeProvider(provider),
-    model: normalizedModel,
+    pricing,
+    costUsd,
+    costAud: costUsd * AUD_PER_USD,
   };
 }
 
@@ -182,12 +236,14 @@ function summarizeChatsUsage(chats = [], fallback = {}) {
     // Use stored cost columns when available (written at message-save time).
     // Fall back to on-the-fly calculation for legacy records that predate the columns.
     const hasStoredCost = chat.cost_usd != null;
-    const pricing = hasStoredCost ? true : getModelPricing({ provider, model });
-    const costUsd = hasStoredCost
-      ? chat.cost_usd
-      : pricing
-        ? (prompt / 1_000_000) * pricing.input + (completion / 1_000_000) * pricing.output
-        : 0;
+    const estimated = estimateChatCost({
+      promptTokens: prompt,
+      completionTokens: completion,
+      provider,
+      model,
+    });
+    const pricing = hasStoredCost ? true : estimated.pricing;
+    const costUsd = hasStoredCost ? chat.cost_usd : estimated.costUsd ?? 0;
     const costAud = hasStoredCost ? chat.cost_aud : costUsd * AUD_PER_USD;
     const createdAt = new Date(chat.createdAt).getTime();
 
@@ -230,6 +286,7 @@ function summarizeChatsUsage(chats = [], fallback = {}) {
 module.exports = {
   AUD_PER_USD,
   USD_PER_AUD,
+  estimateChatCost,
   getModelPricing,
   summarizeChatsUsage,
 };

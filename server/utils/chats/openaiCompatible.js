@@ -42,6 +42,10 @@ async function chatSync({
         attachments,
       },
       include: false,
+      pricingFallback: {
+        provider: workspace?.chatProvider,
+        model: workspace?.chatModel,
+      },
     });
 
     return formatJSON(
@@ -135,6 +139,10 @@ async function chatSync({
         attachments,
       },
       include: false,
+      pricingFallback: {
+        provider: workspace?.chatProvider,
+        model: workspace?.chatModel,
+      },
     });
 
     return formatJSON(
@@ -192,6 +200,10 @@ async function chatSync({
       type: chatMode,
       metrics,
       attachments,
+    },
+    pricingFallback: {
+      provider: workspace?.chatProvider,
+      model: workspace?.chatModel,
     },
   });
 
@@ -264,6 +276,10 @@ async function streamChat({
         attachments,
       },
       include: false,
+      pricingFallback: {
+        provider: workspace?.chatProvider,
+        model: workspace?.chatModel,
+      },
     });
 
     writeResponseChunk(
@@ -365,6 +381,10 @@ async function streamChat({
         attachments,
       },
       include: false,
+      pricingFallback: {
+        provider: workspace?.chatProvider,
+        model: workspace?.chatModel,
+      },
     });
 
     writeResponseChunk(
@@ -440,6 +460,10 @@ async function streamChat({
         metrics: stream.metrics,
         attachments,
       },
+      pricingFallback: {
+        provider: workspace?.chatProvider,
+        model: workspace?.chatModel,
+      },
     });
 
     writeResponseChunk(
@@ -461,7 +485,7 @@ async function streamChat({
         }
       )
     );
-    return;
+    return chat;
   }
 
   writeResponseChunk(

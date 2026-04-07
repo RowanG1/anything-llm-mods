@@ -1,6 +1,6 @@
 const prisma = require("../utils/prisma");
 const { safeJSONStringify } = require("../utils/helpers/chat/responses");
-const { getModelPricing, AUD_PER_USD } = require("../utils/helpers/chat/usage");
+const { estimateChatCost } = require("../utils/helpers/chat/usage");
 
 const WorkspaceChats = {
   new: async function ({
@@ -11,21 +11,16 @@ const WorkspaceChats = {
     threadId = null,
     include = true,
     apiSessionId = null,
+    pricingFallback = {},
   }) {
     try {
       const metrics = response?.metrics || {};
-      const pricing = getModelPricing({
-        provider: metrics.provider,
-        model: metrics.model,
+      const { costUsd, costAud } = estimateChatCost({
+        promptTokens: metrics.prompt_tokens,
+        completionTokens: metrics.completion_tokens,
+        provider: metrics.provider || pricingFallback.provider,
+        model: metrics.model || pricingFallback.model,
       });
-      let cost_usd = null;
-      let cost_aud = null;
-      if (pricing && metrics.prompt_tokens != null && metrics.completion_tokens != null) {
-        cost_usd =
-          (Number(metrics.prompt_tokens) / 1_000_000) * pricing.input +
-          (Number(metrics.completion_tokens) / 1_000_000) * pricing.output;
-        cost_aud = cost_usd * AUD_PER_USD;
-      }
 
       const chat = await prisma.workspace_chats.create({
         data: {
@@ -36,8 +31,8 @@ const WorkspaceChats = {
           thread_id: threadId,
           api_session_id: apiSessionId,
           include,
-          cost_usd,
-          cost_aud,
+          cost_usd: costUsd,
+          cost_aud: costAud,
         },
       });
       return { chat, message: null };

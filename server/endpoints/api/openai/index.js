@@ -2,6 +2,7 @@ const { v4: uuidv4 } = require("uuid");
 const { Document } = require("../../../models/documents");
 const { Telemetry } = require("../../../models/telemetry");
 const { Workspace } = require("../../../models/workspace");
+const { WorkspaceChats } = require("../../../models/workspaceChats");
 const {
   getLLMProvider,
   getEmbeddingEngineSelection,
@@ -148,6 +149,9 @@ function apiOpenAICompatibleEndpoints(app) {
             attachments: extractAttachments(userMessage.content),
             temperature: Number(temperature),
           });
+          const savedChat = chatResult.chatId
+            ? await WorkspaceChats.get({ id: chatResult.chatId })
+            : null;
 
           await Telemetry.sendTelemetry("sent_chat", {
             LLMSelection:
@@ -159,6 +163,7 @@ function apiOpenAICompatibleEndpoints(app) {
           await EventLogs.logEvent("api_sent_chat", {
             workspaceName: workspace?.name,
             chatModel: workspace?.chatModel || "System Default",
+            ...(savedChat?.cost_usd != null ? { costUsd: savedChat.cost_usd, costAud: savedChat.cost_aud } : {}),
           });
           return response.status(200).json(chatResult);
         }
@@ -169,7 +174,7 @@ function apiOpenAICompatibleEndpoints(app) {
         response.setHeader("Connection", "keep-alive");
         response.flushHeaders();
 
-        await OpenAICompatibleChat.streamChat({
+        const savedChat = await OpenAICompatibleChat.streamChat({
           workspace,
           systemPrompt,
           history,
@@ -178,6 +183,9 @@ function apiOpenAICompatibleEndpoints(app) {
           temperature: Number(temperature),
           response,
         });
+        const refreshedChat = savedChat?.id
+          ? await WorkspaceChats.get({ id: savedChat.id })
+          : savedChat;
         await Telemetry.sendTelemetry("sent_chat", {
           LLMSelection: process.env.LLM_PROVIDER || "openai",
           Embedder: process.env.EMBEDDING_ENGINE || "inherit",
@@ -188,6 +196,7 @@ function apiOpenAICompatibleEndpoints(app) {
         await EventLogs.logEvent("api_sent_chat", {
           workspaceName: workspace?.name,
           chatModel: workspace?.chatModel || "System Default",
+          ...(refreshedChat?.cost_usd != null ? { costUsd: refreshedChat.cost_usd, costAud: refreshedChat.cost_aud } : {}),
         });
         response.end();
       } catch (e) {

@@ -88,6 +88,10 @@ async function streamChatWithWorkspace(
       threadId: thread?.id || null,
       include: false,
       user,
+      pricingFallback: {
+        provider: workspace?.chatProvider,
+        model: workspace?.chatModel,
+      },
     });
     return;
   }
@@ -223,6 +227,10 @@ async function streamChatWithWorkspace(
       threadId: thread?.id || null,
       include: false,
       user,
+      pricingFallback: {
+        provider: workspace?.chatProvider,
+        model: workspace?.chatModel,
+      },
     });
     return;
   }
@@ -288,6 +296,10 @@ async function streamChatWithWorkspace(
       },
       threadId: thread?.id || null,
       user,
+      pricingFallback: {
+        provider: workspace?.chatProvider,
+        model: workspace?.chatModel,
+      },
     });
 
     writeResponseChunk(response, {

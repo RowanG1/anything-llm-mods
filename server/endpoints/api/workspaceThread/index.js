@@ -443,11 +443,13 @@ function apiWorkspaceThreadEndpoints(app) {
           TTSSelection: process.env.TTS_PROVIDER || "native",
           LLMModel: getModelTag(),
         });
+        const savedChat = result.chatId ? await WorkspaceChats.get({ id: result.chatId }) : null;
         await EventLogs.logEvent("api_sent_chat", {
           workspaceName: workspace?.name,
           chatModel: workspace?.chatModel || "System Default",
           threadName: thread?.name,
           userId: user?.id,
+          ...(savedChat?.cost_usd != null ? { costUsd: savedChat.cost_usd, costAud: savedChat.cost_aud } : {}),
         });
         response.status(200).json({ ...result });
       } catch (e) {
@@ -606,7 +608,7 @@ function apiWorkspaceThreadEndpoints(app) {
         response.setHeader("Connection", "keep-alive");
         response.flushHeaders();
 
-        await ApiChatHandler.streamChat({
+        const savedChat = await ApiChatHandler.streamChat({
           response,
           workspace,
           message,
@@ -616,6 +618,9 @@ function apiWorkspaceThreadEndpoints(app) {
           attachments,
           reset,
         });
+        const refreshedChat = savedChat?.id
+          ? await WorkspaceChats.get({ id: savedChat.id })
+          : savedChat;
         await Telemetry.sendTelemetry("sent_chat", {
           LLMSelection: process.env.LLM_PROVIDER || "openai",
           Embedder: process.env.EMBEDDING_ENGINE || "inherit",
@@ -628,6 +633,7 @@ function apiWorkspaceThreadEndpoints(app) {
           chatModel: workspace?.chatModel || "System Default",
           threadName: thread?.name,
           userId: user?.id,
+          ...(refreshedChat?.cost_usd != null ? { costUsd: refreshedChat.cost_usd, costAud: refreshedChat.cost_aud } : {}),
         });
         response.end();
       } catch (e) {

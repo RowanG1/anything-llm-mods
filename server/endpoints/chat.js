@@ -13,10 +13,18 @@ const {
   validWorkspaceSlug,
 } = require("../utils/middleware/validWorkspace");
 const { writeResponseChunk } = require("../utils/helpers/chat/responses");
+const { WorkspaceChats } = require("../models/workspaceChats");
 const { WorkspaceThread } = require("../models/workspaceThread");
 const { User } = require("../models/user");
 const truncate = require("truncate");
 const { getModelTag } = require("./utils");
+
+async function getLoggedChat(savedChat) {
+  if (!savedChat) return null;
+  if (savedChat.cost_usd != null || savedChat.cost_aud != null) return savedChat;
+  if (!savedChat.id) return savedChat;
+  return await WorkspaceChats.get({ id: savedChat.id });
+}
 
 function chatEndpoints(app) {
   if (!app) return;
@@ -69,6 +77,7 @@ function chatEndpoints(app) {
           null,
           attachments
         );
+        const loggedChat = await getLoggedChat(savedChat);
         await Telemetry.sendTelemetry("sent_chat", {
           multiUserMode: multiUserMode(response),
           LLMSelection: process.env.LLM_PROVIDER || "openai",
@@ -84,7 +93,9 @@ function chatEndpoints(app) {
           {
             workspaceName: workspace?.name,
             chatModel: workspace?.chatModel || "System Default",
-            ...(savedChat?.cost_usd != null ? { costUsd: savedChat.cost_usd, costAud: savedChat.cost_aud } : {}),
+            ...(loggedChat?.cost_usd != null
+              ? { costUsd: loggedChat.cost_usd, costAud: loggedChat.cost_aud }
+              : {}),
           },
           user?.id
         );
@@ -157,6 +168,7 @@ function chatEndpoints(app) {
           thread,
           attachments
         );
+        const loggedChat = await getLoggedChat(savedChat);
 
         // If thread was renamed emit event to frontend via special `action` response.
         await WorkspaceThread.autoRenameThread({
@@ -191,7 +203,9 @@ function chatEndpoints(app) {
             workspaceName: workspace.name,
             thread: thread.name,
             chatModel: workspace?.chatModel || "System Default",
-            ...(savedChat?.cost_usd != null ? { costUsd: savedChat.cost_usd, costAud: savedChat.cost_aud } : {}),
+            ...(loggedChat?.cost_usd != null
+              ? { costUsd: loggedChat.cost_usd, costAud: loggedChat.cost_aud }
+              : {}),
           },
           user?.id
         );

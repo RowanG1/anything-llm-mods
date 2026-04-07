@@ -202,6 +202,10 @@ async function chatSync({
           },
           include: false,
           apiSessionId: sessionId,
+          pricingFallback: {
+            provider: workspace?.chatProvider,
+            model: workspace?.chatModel,
+          },
         });
         return {
           id: uuid,
@@ -243,6 +247,10 @@ async function chatSync({
       },
       include: false,
       apiSessionId: sessionId,
+      pricingFallback: {
+        provider: workspace?.chatProvider,
+        model: workspace?.chatModel,
+      },
     });
 
     return {
@@ -373,6 +381,10 @@ async function chatSync({
       include: false,
       apiSessionId: sessionId,
       user,
+      pricingFallback: {
+        provider: workspace?.chatProvider,
+        model: workspace?.chatModel,
+      },
     });
 
     return {
@@ -431,6 +443,10 @@ async function chatSync({
     threadId: thread?.id || null,
     apiSessionId: sessionId,
     user,
+    pricingFallback: {
+      provider: workspace?.chatProvider,
+      model: workspace?.chatModel,
+    },
   });
 
   return {
@@ -551,6 +567,10 @@ async function streamChat({
           include: true,
           threadId: thread?.id || null,
           apiSessionId: sessionId,
+          pricingFallback: {
+            provider: workspace?.chatProvider,
+            model: workspace?.chatModel,
+          },
         });
         writeResponseChunk(response, {
           uuid,
@@ -603,6 +623,10 @@ async function streamChat({
       apiSessionId: sessionId,
       include: false,
       user,
+      pricingFallback: {
+        provider: workspace?.chatProvider,
+        model: workspace?.chatModel,
+      },
     });
     return;
   }
@@ -742,6 +766,10 @@ async function streamChat({
       apiSessionId: sessionId,
       include: false,
       user,
+      pricingFallback: {
+        provider: workspace?.chatProvider,
+        model: workspace?.chatModel,
+      },
     });
     return;
   }
@@ -804,6 +832,10 @@ async function streamChat({
       threadId: thread?.id || null,
       apiSessionId: sessionId,
       user,
+      pricingFallback: {
+        provider: workspace?.chatProvider,
+        model: workspace?.chatModel,
+      },
     });
 
     writeResponseChunk(response, {
